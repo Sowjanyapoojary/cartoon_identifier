@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartoon Identifier</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #1e293b;
+      background: linear-gradient(135deg, #fde68a 0%, #fbcfe8 48%, #bfdbfe 100%);
+      min-height: 100vh;
+    }
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(30, 41, 59, 0.14);
+    }
+    header {
+      padding: 24px 24px 20px;
+      color: #fff;
+      background: linear-gradient(120deg, #ec4899, #8b5cf6, #3b82f6);
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    header p { margin: 0; font-size: 0.95rem; opacity: 0.95; }
+    .content { padding: 22px; }
+    .upload-box {
+      border: 2px dashed #c4b5fd;
+      background: #faf5ff;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+    input[type="file"] {
+      width: 100%;
+      max-width: 360px;
+      font-size: 0.95rem;
+    }
+    .actions { margin-top: 14px; }
+    button {
+      width: 100%;
+      max-width: 240px;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #f97316, #ec4899);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+    #preview {
+      display: none;
+      max-width: 100%;
+      max-height: 360px;
+      margin: 18px auto 0;
+      border-radius: 12px;
+      border: 3px solid #e0e7ff;
+    }
+    #loading {
+      display: none;
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      text-align: center;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #bfdbfe;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: -3px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #error {
+      display: none;
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      font-weight: 500;
+    }
+    #result {
+      display: none;
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .result-head h2 { margin: 0; font-size: 1.35rem; color: #0f172a; }
+    .pill {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .High { background: #dcfce7; color: #166534; }
+    .Medium { background: #fef9c3; color: #854d0e; }
+    .Low { background: #fee2e2; color: #991b1b; }
+    .match-confirmed { background: #dbeafe; color: #1e40af; }
+    .match-possible { background: #ffedd5; color: #9a3412; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .full { grid-column: 1 / -1; }
+    .label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6366f1;
+      margin-bottom: 4px;
+    }
+    ul { margin: 4px 0 0; padding-left: 18px; }
+    .note { margin: 6px 0 0; color: #334155; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Cartoon Identifier</h1>
+      <p>Pick a JPG, PNG, or WEBP picture (up to 12 MB). Photos are never stored.</p>
+    </header>
+
+    <div class="content">
+      <form id="form" class="upload-box">
+        <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <div class="actions">
+          <button id="submit" type="submit" disabled>Identify Cartoon</button>
+        </div>
+      </form>
+
+      <img id="preview" alt="Selected picture preview">
+
+      <div id="loading" aria-live="polite">
+        <span class="spinner"></span>Analyzing your picture...
+      </div>
+
+      <div id="error" role="alert"></div>
+      <section id="result" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <script>
+    const MAX_BYTES = 12 * 1024 * 1024;
+    const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
+
+    const form = document.getElementById("form");
+    const input = document.getElementById("photo");
+    const submitBtn = document.getElementById("submit");
+    const preview = document.getElementById("preview");
+    const loading = document.getElementById("loading");
+    const errorBox = document.getElementById("error");
+    const resultBox = document.getElementById("result");
+    let previewUrl = null;
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearMessages() {
+      errorBox.style.display = "none";
+      resultBox.style.display = "none";
+      resultBox.replaceChildren();
+    }
+
+    function addCard(grid, label, value, fullWidth) {
+      if (!value || (Array.isArray(value) && value.length === 0)) return;
+      const card = document.createElement("div");
+      card.className = fullWidth ? "card full" : "card";
+
+      const title = document.createElement("div");
+      title.className = "label";
+      title.textContent = label;
+      card.appendChild(title);
+
+      if (Array.isArray(value)) {
+        const ul = document.createElement("ul");
+        for (const item of value) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          ul.appendChild(li);
+        }
+        card.appendChild(ul);
+      } else {
+        const text = document.createElement("div");
+        text.textContent = value;
+        card.appendChild(text);
+      }
+      grid.appendChild(card);
+    }
+
+    function validateFile(file) {
+      if (!file) return "Please choose a JPG, PNG, or WEBP photo.";
+      if (file.size > MAX_BYTES) return "That file is too big. Please choose a photo up to 12 MB.";
+      if (!ALLOWED_EXT.test(file.name) && !ALLOWED_TYPES.has(file.type)) {
+        return "Wrong file type. Please choose a JPG, PNG, or WEBP photo.";
+      }
+      return null;
+    }
+
+    input.addEventListener("change", () => {
+      clearMessages();
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      preview.style.display = "none";
+
+      const file = input.files[0];
+      const err = validateFile(file);
+      if (err) {
+        submitBtn.disabled = true;
+        if (file) showError(err);
+        return;
+      }
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.style.display = "block";
+      submitBtn.disabled = false;
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMessages();
+
+      const file = input.files[0];
+      const err = validateFile(file);
+      if (err) { showError(err); return; }
+
+      const body = new FormData();
+      body.append("photo", file);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Identifying...";
+      loading.style.display = "block";
+
+      try {
+        const res = await fetch("/identify", { method: "POST", body });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError(data.error || "Could not identify the picture. Please try again.");
+          return;
+        }
+
+        const head = document.createElement("div");
+        head.className = "result-head";
+        const h2 = document.createElement("h2");
+
+        if (!data.is_cartoons) {
+          h2.textContent = "Not a cartoon";
+          head.appendChild(h2);
+          const note = document.createElement("p");
+          note.className = "note";
+          note.textContent = data.what_it_shows || "This picture does not appear to show a cartoon.";
+          resultBox.append(head, note);
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+          addCard(grid, "Visible clues", data.clues, true);
+          if (grid.children.length) resultBox.appendChild(grid);
+        } else {
+          const level = ["High", "Medium", "Low"].includes(data.confidence) ? data.confidence : "Low";
+          const confirmed = level === "High" && (!data.could_also_be || data.could_also_be.length === 0);
+
+          h2.textContent = data.name || "Unknown cartoon";
+          const confPill = document.createElement("span");
+          confPill.className = "pill " + level;
+          confPill.textContent = level + " confidence";
+
+          const matchPill = document.createElement("span");
+          matchPill.className = "pill " + (confirmed ? "match-confirmed" : "match-possible");
+          matchPill.textContent = confirmed ? "Confirmed identification" : "Possible match";
+
+          head.append(h2, confPill, matchPill);
+          resultBox.appendChild(head);
+
+          const grid = document.createElement("div");
+          grid.className = "grid";
+          addCard(grid, "What it shows", data.what_it_shows, true);
+          addCard(grid, "Description", data.description, true);
+          addCard(grid, "Character", data.character, false);
+          addCard(grid, "Series / Movie", data.series, false);
+          addCard(grid, "Creator", data.creator, false);
+          addCard(grid, "Origin", data.origin, false);
+          addCard(grid, "Category", data.category, false);
+          addCard(grid, "Could also be", data.could_also_be, true);
+          addCard(grid, "Visible clues", data.clues, true);
+          resultBox.appendChild(grid);
+        }
+        resultBox.style.display = "block";
+      } catch {
+        showError("No internet connection or the server could not be reached. Please try again.");
+      } finally {
+        loading.style.display = "none";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Identify Cartoon";
+      }
+    });
+  </script>
+</body>
+</html>
